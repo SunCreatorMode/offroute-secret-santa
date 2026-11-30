@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Off Route Secret Santa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, among close friends — but tidy like a good invite
+   IDEA: a wrapped present with a hand-written gift tag
+   PICTURE: ribbon-tied box whose tag carries the countdown; your draw opens like a lid
+   COLOUR and TYPE: cranberry wrap, pine, gold ribbon on white; Fredoka + Nunito
+   LAYOUT: red wrapping band on top, then one calm column of cards */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140f10);--ink:light-dark(#2a1517,#f6ecea);--mute:light-dark(#7a5d60,#bba4a6);
+--red:#b3142f;--red2:light-dark(#8e0f25,#6d0b1c);--pine:light-dark(#14402f,#2f7a5c);--gold:#f2b740;
+--card:light-dark(#fff,#1e1718);--line:light-dark(#ecdfe0,#3a2c2e);--soft:light-dark(#fbf1f2,#261c1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;text-wrap:balance;line-height:1.08}
+.wrap{background:var(--red);color:#fff;position:relative;overflow:hidden;padding:28px max(5vw,16px) 34px;
+background-image:radial-gradient(circle at 12% 20%,rgba(255,255,255,.09) 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.07) 0 2px,transparent 3px);background-size:46px 46px,32px 32px}
+.hero{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:20px;align-items:center}
+.hero h1{font-size:clamp(34px,6vw,52px);font-weight:700}
+.hero p{margin:8px 0 0;opacity:.9;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 13px;font-weight:700;font-size:14px;white-space:nowrap}
+.chip b{color:var(--gold)}
+.gift{width:100%;height:auto;display:block}
+main{max-width:760px;margin:0 auto;padding:22px max(4vw,14px) 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 1px 0 var(--line)}
+.card h2{font-size:24px;font-weight:600;margin-bottom:4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+button,.btn{font:700 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:0;padding:10px 16px;cursor:pointer;background:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:var(--soft);color:var(--ink)}
+.pine{background:var(--pine)}
+.name-btn{background:var(--soft);color:var(--ink);font-size:17px;border:2px solid transparent}
+.name-btn:hover:not(:disabled){border-color:var(--red)}
+.name-btn small{display:block;font-weight:600;font-size:13px;color:var(--mute)}
+input,textarea{font:16px Nunito,sans-serif;width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:70px;resize:vertical}
+label{font-weight:700;font-size:14px;display:block;margin:12px 0 5px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.ok{color:var(--pine);font-weight:700;font-size:14px}
+.reveal{text-align:center}
+.boxbtn{background:none;padding:0;border:0;cursor:pointer;width:200px;max-width:70%;margin:6px auto 0;display:block;color:var(--ink)}
+.boxbtn svg{width:100%;height:auto}
+.boxbtn:hover .lid{transform:translateY(-6px) rotate(-3deg)}
+.lid{transition:transform .25s;transform-origin:50% 100%}
+.who{font-family:Fredoka,sans-serif;font-size:clamp(40px,9vw,60px);font-weight:700;color:var(--red);margin:6px 0 2px;line-height:1}
+.pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.lid{transition:none}}
+ul.wl{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px;text-align:start}
+ul.wl li{background:var(--soft);border-radius:12px;padding:10px 14px}
+ul.wl a{color:var(--red);font-weight:700;overflow-wrap:anywhere}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-child{border-top:0}
+.q .a{color:var(--pine);font-weight:700}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mate{display:flex;justify-content:space-between;gap:6px;background:var(--soft);border-radius:12px;padding:9px 12px;font-weight:700}
+.mate span{color:var(--mute);font-weight:600;font-size:13px;white-space:nowrap}
+.mate.done span{color:var(--pine)}
+.meter{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.bar{height:8px;background:var(--soft);border-radius:9px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.opt button{min-height:40px;padding:6px 14px}
+.opt.mine button{background:var(--pine)}
+.admin{border:2px dashed var(--gold)}
+.modal{position:fixed;inset:0;background:rgba(20,8,10,.55);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.modal .card{max-width:420px}
+.inline{display:flex;gap:8px}.inline input{flex:1}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero .giftwrap{order:-1;width:170px;margin:0 auto}.hero{text-align:center}.chips{justify-content:center}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Off Route Secret Santa 2026</h1>
+      <p>10 friends, one draw, and a Christmas dinner.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="giftwrap">
+      <svg class="gift" viewBox="0 0 230 230" aria-hidden="true">
+        <ellipse cx="112" cy="212" rx="86" ry="10" fill="rgba(0,0,0,.18)"/>
+        <rect x="30" y="92" width="164" height="116" rx="8" fill="#f7f1ea"/>
+        <rect x="30" y="92" width="164" height="18" fill="#e4d7c8"/>
+        <rect x="100" y="92" width="24" height="116" fill="#14402f"/>
+        <rect x="20" y="70" width="184" height="32" rx="7" fill="#fff"/>
+        <rect x="100" y="70" width="24" height="32" fill="#1b5a42"/>
+        <path d="M112 70c-30-34-62-22-52-4 7 12 34 8 52 4zm0 0c30-34 62-22 52-4-7 12-34 8-52 4z" fill="#f2b740" stroke="#d99a1e" stroke-width="2"/>
+        <circle cx="112" cy="70" r="9" fill="#d99a1e"/>
+        <path d="M170 104 196 150" stroke="#f2b740" stroke-width="2"/>
+        <g transform="rotate(14 200 168)">
+          <rect x="160" y="148" width="66" height="44" rx="8" fill="#fff" stroke="#f2b740" stroke-width="2"/>
+          <circle cx="170" cy="170" r="4" fill="#b3142f"/>
+          <text id="tagNum" x="200" y="172" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="21" fill="#b3142f">–</text>
+          <text id="tagTxt" x="200" y="185" text-anchor="middle" font-family="Nunito" font-weight="700" font-size="9" fill="#7a5d60">days to go</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="s-status" class="note">Opening the North Pole…</div>
+  <section id="s-join" class="card" hidden></section>
+  <section id="s-mine" class="card reveal" hidden></section>
+  <section id="s-wish" class="card" hidden></section>
+  <section id="s-qa" class="card" hidden></section>
+  <section id="s-theme" class="card" hidden></section>
+  <section id="s-crew" class="card" hidden></section>
+  <section id="s-admin" class="card admin" hidden></section>
+</main>
+
+<div class="modal" id="modal"><div class="card"><h2 id="mTitle"></h2><p class="sub" id="mBody"></p><div class="actions"><button id="mYes">Yes</button><button class="ghost" id="mNo">Cancel</button></div></div></div>
+
+<div class="modal" id="login"><div class="card"><h2 id="lTitle"></h2><p class="sub" id="lBody"></p>
+<form id="lForm"><label for="pin1" id="lLab1">6-digit PIN</label><input id="pin1" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+<div id="lRow2"><label for="pin2">Type it again</label><input id="pin2" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"></div>
+<p class="sub" id="lErr" style="color:var(--red);margin-top:8px"></p>
+<div class="actions"><button id="lGo">Continue</button><button type="button" class="ghost" id="lCancel">Cancel</button></div></form></div></div>
+
+<script type="module">
+/* ===== Paste the Firebase config here ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyADXfczB2ayA55O2nHsmvFhfm76LOINdM8",
+  authDomain: "off-route-santa-64e75.firebaseapp.com",
+  projectId: "off-route-santa-64e75",
+  storageBucket: "off-route-santa-64e75.firebasestorage.app",
+  messagingSenderId: "705859046650",
+  appId: "1:705859046650:web:dd68e8d1c1f84c8e988d43"
+};
+/* ========================================== */
+const NAMES=["Boom","Kitty","Mill","Mimi","Minnie","Ninja","Pat","Play","Sunny","Ying"];
+const ADMIN="Sunny";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\/\S+$/i.test(String(u||'').trim())?String(u).trim():'';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const S={people:{},wishes:{},status:{},event:{},draw:{},questions:[],ideas:[],votes:{},giftee:null,loaded:false};
+let F=null,fs=null,me=null,priv=null,wishDrawn=false,adminDrawn=false;
+try{const s=JSON.parse(store.get('ors-session')||'null');if(s&&NAMES.includes(s.name)&&s.priv){me=s.name;priv=s.priv}}catch(e){}
+
+const ev=()=>({date:'2026-12-23',budget:1000,venue:'',time:'',theme:'',...S.event});
+const fmtDate=d=>new Date(d+'T12:00:00+07:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
+const daysLeft=d=>{const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'}));now.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-now)/864e5)};
+const now=()=>new Date().toISOString();
+
+function put(id,html,show=true){const el=$(id);el.hidden=!show;if(!show)return;
+  const a=document.activeElement;if(a&&el.contains(a)&&a.matches('input,textarea,select')){el.dataset.pending='1';return}
+  el.dataset.pending='';el.innerHTML=html}
+document.addEventListener('focusout',e=>{setTimeout(()=>{const s=e.target.closest?.('section');if(s&&s.dataset.pending==='1')render()},0)});
+
+/* ---------- crypto: results sealed to each person's PIN-protected key ---------- */
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const RSA={name:'RSA-OAEP',hash:'SHA-256'};
+async function pinKey(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function makePerson(pin){const k=await crypto.subtle.generateKey({...RSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['encrypt','decrypt']);
+  const pub=await crypto.subtle.exportKey('jwk',k.publicKey),pj=await crypto.subtle.exportKey('jwk',k.privateKey);
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),new TextEncoder().encode(JSON.stringify(pj)));
+  return{rec:{pub:JSON.stringify(pub),lock:{salt:b64(salt),iv:b64(iv),data:b64(data)},at:now()},priv:pj}}
+async function unlock(rec,pin){const l=rec.lock;const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(l.iv)},await pinKey(pin,unb64(l.salt)),unb64(l.data));return JSON.parse(new TextDecoder().decode(raw))}
+async function seal(pub,text){const k=await crypto.subtle.importKey('jwk',JSON.parse(pub),RSA,false,['encrypt']);return b64(await crypto.subtle.encrypt(RSA,k,new TextEncoder().encode(text)))}
+async function unseal(c){const k=await crypto.subtle.importKey('jwk',priv,RSA,false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt(RSA,k,unb64(c)))}
+async function openDraw(){const c=S.draw?.cipher?.[me];if(!me||!c||!priv){S.giftee=null;return render()}
+  try{S.giftee=await unseal(c)}catch(e){S.giftee=null}render()}
+
+/* ---------- render ---------- */
+function render(){
+  const e=ev(),d=daysLeft(e.date);
+  $('tagNum').textContent=d>0?d:d===0?'Today':'🎉';$('tagTxt').textContent=d>0?(d===1?'day to go':'days to go'):d===0?'dinner night':'merry xmas';
+  $('chips').innerHTML=[`📅 <b>${esc(fmtDate(e.date))}</b>${e.time?' · '+esc(e.time):''}`,`Budget <b>฿${esc(Number(e.budget||0).toLocaleString())}</b>`,
+    `📍 ${e.venue?esc(e.venue):'Venue TBC'}`,`Theme: ${e.theme?'<b>'+esc(e.theme)+'</b>':'pending'}`].map(c=>`<span class="chip">${c}</span>`).join('');
+  if(!S.loaded)return;
+  const drawn=!!S.draw?.cipher;
+  if(me&&!S.people[me]){logout(true);return}
+  $('s-status').hidden=!!me;
+  if(!me)$('s-status').textContent="Tap your name. First time: set a 6-digit PIN. Next time: use the same PIN to get back in, on any phone.";
+
+  put('s-join',`<h2>Who are you?</h2><p class="sub">Names marked "joined" need that person's PIN.</p><div class="names">${NAMES.map(n=>{const t=!!S.people[n];
+    return`<button class="name-btn" data-act="pick" data-n="${esc(n)}">${esc(n)}<small>${t?'joined · enter PIN':'tap to join'}</small></button>`}).join('')}</div>`,!me);
+
+  if(me){
+    let h=`<h2>Hi ${esc(me)}! Your Secret Santa</h2>`;
+    if(!drawn)h+=`<p class="sub">The draw hasn't happened yet. ${Object.keys(S.people).length}/10 have joined. Write your wish list below while you wait.</p>`;
+    else if(!S.giftee)h+=`<p class="sub">Unsealing your name…</p>`;
+    else if(store.get('ors-open-'+me+'-'+S.draw.at)!=='1')h+=`<p class="sub">The names are drawn. Only your PIN opens this one.</p><button class="boxbtn" data-act="open" aria-label="Open your gift">${boxSvg()}</button><p><b>Tap the box</b></p>`;
+    else{const w=S.wishes[S.giftee],st=S.status[me]||{};
+      h+=`<p class="sub">You're buying for…</p><div class="who pop">${esc(S.giftee)}</div><p class="sub">Keep it secret. Spend up to ฿${esc(Number(e.budget).toLocaleString())}.</p>`;
+      h+=w&&w.items?.length?`<h3>${esc(S.giftee)}'s wish list</h3><ul class="wl">${w.items.map(i=>`<li>${esc(i.t)}${safeUrl(i.l)?`<br><a href="${esc(safeUrl(i.l))}" target="_blank" rel="noopener">Open link ↗</a>`:''}</li>`).join('')}</ul>`
+        +(w.sizes?`<p><b>Sizes / colours:</b> ${esc(w.sizes)}</p>`:'')+(w.dont?`<p><b>Please don't get:</b> ${esc(w.dont)}</p>`:'')
+        :`<p class="note">${esc(S.giftee)} hasn't written a wish list yet. Ask them something anonymously below.</p>`;
+      h+=`<div class="actions" style="justify-content:center"><button class="${st.bought?'pine':''}" data-act="bought">${st.bought?'Gift bought ✓':'Mark gift as bought'}</button></div>`}
+    h+=`<p class="sub" style="margin-top:16px">Not ${esc(me)}? <button class="ghost" data-act="logout" style="min-height:36px;padding:4px 12px">Switch person</button></p>`;
+    put('s-mine',h);
+    if(!wishDrawn){wishDrawn=true;drawWish()}
+    $('s-wish').hidden=false;
+
+    const mineQ=S.questions.filter(q=>q.to===me),outQ=S.giftee?S.questions.filter(q=>q.to===S.giftee):[];
+    let q=`<h2>Anonymous questions</h2><p class="sub">Ask the person you're buying for. They never see who asked.</p>`;
+    if(S.giftee){q+=`<form data-form="ask" class="inline"><input name="q" maxlength="200" placeholder="Ask ${esc(S.giftee)} e.g. what shoe size?" aria-label="Question"><button>Ask</button></form>`;
+      q+=outQ.map(x=>`<div class="q">You asked: ${esc(x.text)}<br>${x.answer?`<span class="a">Answer: ${esc(x.answer)}</span>`:'<span class="sub">Waiting for an answer…</span>'}</div>`).join('')}
+    else q+=`<p class="note">Available after the draw.</p>`;
+    q+=`<h3 style="margin-top:18px">Questions for you from your Santa</h3>`+(mineQ.length?mineQ.map(x=>`<div class="q"><b>${esc(x.text)}</b>${x.answer?`<br><span class="a">You said: ${esc(x.answer)}</span>`:''}
+      <form data-form="answer" data-id="${esc(x.id)}" class="inline" style="margin-top:6px"><input name="a" maxlength="200" placeholder="${x.answer?'Change your answer':'Your answer'}" aria-label="Answer"><button class="pine">Reply</button></form></div>`).join(''):`<p class="sub">Nothing yet.</p>`);
+    put('s-qa',q);
+  }else{['s-mine','s-wish','s-qa'].forEach(i=>$(i).hidden=true)}
+
+  const tally={};Object.values(S.votes).forEach(v=>{if(v.idea)tally[v.idea]=(tally[v.idea]||0)+1});
+  const total=Object.values(tally).reduce((a,b)=>a+b,0),myVote=me?S.votes[me]?.idea:null;
+  put('s-theme',`<h2>Pick the theme</h2><p class="sub">${e.theme?`Decided: <b>${esc(e.theme)}</b>.`:'Add ideas and vote. One vote each, and you can change it.'}</p>
+    ${S.ideas.length?S.ideas.map(i=>{const n=tally[i.id]||0;return`<div class="opt ${myVote===i.id?'mine':''}"><div><b>${esc(i.text)}</b> <span class="sub">${n} vote${n===1?'':'s'}</span><div class="bar"><i style="width:${total?Math.round(n/total*100):0}%"></i></div></div>
+      <button data-act="vote" data-id="${esc(i.id)}" ${me?'':'disabled'}>${myVote===i.id?'Voted ✓':'Vote'}</button></div>`}).join(''):'<p class="note">No ideas yet. Be the first.</p>'}
+    ${me?`<form data-form="idea" class="inline" style="margin-top:12px"><input name="t" maxlength="60" placeholder="e.g. Red &amp; gold, Ugly sweater" aria-label="Theme idea"><button class="ghost">Add</button></form>`:''}`);
+
+  const wl=NAMES.filter(n=>S.wishes[n]?.items?.length).length,bought=NAMES.filter(n=>S.status[n]?.bought).length;
+  put('s-crew',`<h2>The crew</h2><p class="sub">Progress only. Nobody can see who drew whom.</p>
+    <div>Wish lists done: <b>${wl}/10</b></div><div class="meter"><i style="width:${wl*10}%"></i></div>
+    <div>Gifts bought: <b>${bought}/10</b></div><div class="meter"><i style="width:${bought*10}%;background:var(--pine)"></i></div>
+    <div class="crew">${NAMES.map(n=>{const j=!!S.people[n],w=!!S.wishes[n]?.items?.length;return`<div class="mate ${j&&w?'done':''}">${esc(n)}<span>${!j?'not joined':w?'list ✓':'joined'}</span></div>`}).join('')}</div>`);
+
+  if(me===ADMIN){if(!adminDrawn){adminDrawn=true;drawAdmin()}
+    $('s-admin').hidden=false;const missing=NAMES.filter(n=>!S.people[n]);
+    $('adm-draw').innerHTML=drawn?`<p class="ok">Drawn ${esc(new Date(S.draw.at).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}))}. Each result is sealed to that person's PIN.</p><button class="ghost" data-act="draw">Redraw everyone</button>`
+      :missing.length?`<p class="sub">Waiting for ${missing.length} to join: ${esc(missing.join(', '))}</p><button disabled>Run the draw</button>`
+      :`<p class="ok">All 10 joined. Ready.</p><button data-act="draw">Run the draw</button>`;
+    $('adm-claims').innerHTML=Object.keys(S.people).filter(n=>n!==ADMIN).map(n=>`<option>${esc(n)}</option>`).join('')}
+  else $('s-admin').hidden=true;
+}
+
+function boxSvg(){return`<svg viewBox="0 0 200 170"><rect x="30" y="70" width="140" height="96" rx="8" fill="#b3142f"/><rect x="88" y="70" width="24" height="96" fill="#f2b740"/>
+  <g class="lid"><rect x="20" y="46" width="160" height="30" rx="7" fill="#d11a3a"/><rect x="88" y="46" width="24" height="30" fill="#f2b740"/>
+  <path d="M100 46c-26-30-54-18-45-3 6 10 29 7 45 3zm0 0c26-30 54-18 45-3-6 10-29 7-45 3z" fill="#f2b740"/></g></svg>`}
+
+function drawWish(){const w=S.wishes[me]||{},it=[...(w.items||[])];while(it.length<5)it.push({t:'',l:''});
+  $('s-wish').innerHTML=`<h2>Your wish list</h2><p class="sub">Up to 5 ideas around ฿${esc(Number(ev().budget).toLocaleString())}. Your Santa sees this after the draw.</p>
+  <form data-form="wish">${it.slice(0,5).map((x,i)=>`<div class="row"><input name="t${i}" maxlength="120" placeholder="Wish ${i+1}" value="${esc(x.t)}" aria-label="Wish ${i+1}"><input name="l${i}" maxlength="400" placeholder="Link (optional)" value="${esc(x.l)}" aria-label="Link ${i+1}" inputmode="url"></div>`).join('')}
+  <label for="w-sizes">Sizes, colours, things you like</label><input id="w-sizes" name="sizes" maxlength="200" value="${esc(w.sizes)}" placeholder="e.g. Tee M, love green, no perfume">
+  <label for="w-dont">Please don't get me</label><input id="w-dont" name="dont" maxlength="200" value="${esc(w.dont)}" placeholder="e.g. mugs, candles">
+  <div class="actions"><button>Save wish list</button><span class="ok" id="w-ok"></span></div></form>`}
+
+function drawAdmin(){const e=ev();
+  $('s-admin').innerHTML=`<h2>Organiser controls</h2><p class="sub">Only shows when you're signed in as ${ADMIN}.</p>
+  <div id="adm-draw"></div>
+  <form data-form="event"><label for="a-date">Dinner date</label><input id="a-date" name="date" type="date" value="${esc(e.date)}">
+  <label for="a-time">Time</label><input id="a-time" name="time" maxlength="40" value="${esc(e.time)}" placeholder="e.g. 7:00 pm">
+  <label for="a-venue">Venue</label><input id="a-venue" name="venue" maxlength="120" value="${esc(e.venue)}" placeholder="Restaurant name">
+  <label for="a-theme">Final theme</label><input id="a-theme" name="theme" maxlength="60" value="${esc(e.theme)}" placeholder="Leave blank while voting">
+  <label for="a-budget">Budget (฿)</label><input id="a-budget" name="budget" type="number" min="0" step="50" value="${esc(e.budget)}">
+  <div class="actions"><button class="pine">Save event details</button><span class="ok" id="a-ok"></span></div></form>
+  <label for="adm-claims">Reset someone's PIN (they forgot it or picked the wrong name)</label><div class="inline"><select id="adm-claims" style="flex:1;min-height:44px;border-radius:10px;font:16px Nunito"></select><button class="ghost" data-act="unclaim">Reset</button></div>`}
+
+/* ---------- dialogs ---------- */
+function ask(t,b){return new Promise(r=>{$('mTitle').textContent=t;$('mBody').textContent=b;$('modal').classList.add('on');$('mYes').focus();
+  const done=v=>{$('modal').classList.remove('on');$('mYes').onclick=$('mNo').onclick=null;r(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false)})}
+function flash(m){$('s-status').hidden=false;$('s-status').textContent=m}
+let pickName=null;
+function openLogin(n){pickName=n;const isNew=!S.people[n];
+  $('lTitle').textContent=isNew?`Join as ${n}`:`Welcome back, ${n}`;
+  $('lBody').textContent=isNew?'Choose a 6-digit PIN. You need it to see your draw on any phone, so pick one you will remember.':'Enter your 6-digit PIN.';
+  $('lRow2').hidden=!isNew;$('pin2').required=isNew;$('lErr').textContent='';$('pin1').value=$('pin2').value='';$('lGo').disabled=false;
+  $('login').classList.add('on');$('pin1').focus()}
+$('lCancel').onclick=()=>$('login').classList.remove('on');
+$('lForm').onsubmit=async e=>{e.preventDefault();const n=pickName,p1=$('pin1').value.trim(),isNew=!S.people[n];
+  if(!/^\d{6}$/.test(p1))return $('lErr').textContent='The PIN must be 6 digits.';
+  if(isNew&&p1!==$('pin2').value.trim())return $('lErr').textContent="The two PINs don't match.";
+  $('lGo').disabled=true;$('lErr').textContent=isNew?'Creating your secret key…':'Checking…';
+  try{
+    if(isNew){const p=await makePerson(p1);const ref=F.doc(fs,'people',n);
+      await F.runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(cur.exists())throw new Error('taken');tx.set(ref,p.rec)});priv=p.priv}
+    else{const snap=await F.getDoc(F.doc(fs,'people',n));if(!snap.exists())throw new Error('gone');priv=await unlock(snap.data(),p1)}
+    me=n;store.set('ors-session',JSON.stringify({name:n,priv}));wishDrawn=false;adminDrawn=false;$('login').classList.remove('on');openDraw()
+  }catch(x){$('lGo').disabled=false;$('lErr').textContent=x.message==='taken'?'Someone just joined with this name.':isNew?'Could not save. Check your connection.':'Wrong PIN. Try again.'}};
+function logout(silent){me=null;priv=null;S.giftee=null;store.del('ors-session');wishDrawn=false;adminDrawn=false;if(!silent)render();else render()}
+
+/* ---------- actions ---------- */
+async function runDraw(){
+  const again=!!S.draw?.cipher;
+  if(!(await ask(again?'Redraw everyone?':'Run the draw?',again?'Everyone gets a new person and will need to open their box again.':'Each person gets one name. You will only see your own result, like everyone else.')))return;
+  const order=[...NAMES];for(let i=order.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[order[i],order[j]]=[order[j],order[i]]}
+  try{const cipher={};for(let i=0;i<order.length;i++)cipher[order[i]]=await seal(S.people[order[i]].pub,order[(i+1)%order.length]);
+    await F.setDoc(F.doc(fs,'draw','main'),{cipher,at:now()});flash('Done! Tell the group to open the page.')}catch(e){flash('The draw failed, please try again.')}}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='pick')openLogin(b.dataset.n);
+  if(a==='logout')logout();
+  if(a==='open'){store.set('ors-open-'+me+'-'+S.draw.at,'1');render()}
+  if(a==='bought'&&me){b.disabled=true;try{await F.setDoc(F.doc(fs,'status',me),{bought:!(S.status[me]?.bought)})}catch(x){flash('Could not save.')}b.disabled=false}
+  if(a==='vote'&&me){try{await F.setDoc(F.doc(fs,'themeVotes',me),{idea:b.dataset.id})}catch(x){flash('Could not save your vote.')}}
+  if(a==='draw'&&me===ADMIN)runDraw();
+  if(a==='unclaim'&&me===ADMIN){const n=$('adm-claims').value;if(n&&await ask('Reset '+n+'?','They set a new PIN next time. If the draw already ran, redraw afterwards so their result is sealed to the new PIN.'))F.deleteDoc(F.doc(fs,'people',n))}
+});
+
+document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form,fd=new FormData(f),btn=f.querySelector('button');btn&&(btn.disabled=true);
+  try{
+    if(k==='wish'){const items=[0,1,2,3,4].map(i=>({t:(fd.get('t'+i)||'').trim(),l:(fd.get('l'+i)||'').trim()})).filter(x=>x.t);
+      await F.setDoc(F.doc(fs,'wishes',me),{items,sizes:(fd.get('sizes')||'').trim(),dont:(fd.get('dont')||'').trim(),at:now()});$('w-ok').textContent='Saved ✓'}
+    if(k==='ask'){const t=(fd.get('q')||'').trim();if(t&&S.giftee){await F.addDoc(F.collection(fs,'questions'),{to:S.giftee,text:t,answer:'',at:now()});f.reset()}}
+    if(k==='answer'){const t=(fd.get('a')||'').trim();if(t){await F.updateDoc(F.doc(fs,'questions',f.dataset.id),{answer:t});f.reset()}}
+    if(k==='idea'){const t=(fd.get('t')||'').trim();if(t){await F.addDoc(F.collection(fs,'themeIdeas'),{text:t,at:now()});f.reset()}}
+    if(k==='event'&&me===ADMIN){await F.setDoc(F.doc(fs,'event','main'),{date:fd.get('date')||'2026-12-23',time:(fd.get('time')||'').trim(),venue:(fd.get('venue')||'').trim(),theme:(fd.get('theme')||'').trim(),budget:Number(fd.get('budget'))||0});$('a-ok').textContent='Saved ✓'}
+  }catch(x){flash('Could not save. Check your connection and try again.')}
+  btn&&(btn.disabled=false);render()});
+
+/* ---------- boot ---------- */
+render();
+if(!firebaseConfig){$('s-status').textContent='Setup needed: the Firebase config has not been added yet.'}
+else{
+  const timer=setTimeout(()=>{if(!S.loaded)$('s-status').textContent="Still connecting… check your internet and refresh."},10000);
+  try{
+    const V='10.12.2';
+    const app=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    fs=F.getFirestore(app.initializeApp(firebaseConfig));
+    const coll=(p,fn)=>F.onSnapshot(F.collection(fs,p),s=>{fn(s);clearTimeout(timer);S.loaded=true;render()},err=>flash('Could not load data ('+err.code+').'));
+    coll('people',s=>{S.people={};s.forEach(d=>S.people[d.id]=d.data())});
+    coll('wishes',s=>{S.wishes={};s.forEach(d=>S.wishes[d.id]=d.data())});
+    coll('status',s=>{S.status={};s.forEach(d=>S.status[d.id]=d.data())});
+    coll('questions',s=>{S.questions=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.at).localeCompare(b.at))});
+    coll('themeIdeas',s=>{S.ideas=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.at).localeCompare(b.at))});
+    coll('themeVotes',s=>{S.votes={};s.forEach(d=>S.votes[d.id]=d.data())});
+    F.onSnapshot(F.doc(fs,'event','main'),d=>{S.event=d.exists()?d.data():{};render()});
+    F.onSnapshot(F.doc(fs,'draw','main'),d=>{S.draw=d.exists()?d.data():{};openDraw()});
+  }catch(e){clearTimeout(timer);flash('Could not connect to the database. Refresh to try again.')}
+}
+</script>
+</body>
+</html>
