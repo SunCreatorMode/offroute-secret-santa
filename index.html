@@ -187,7 +187,7 @@ function render(){
   $('chips').innerHTML=[`📅 <b>${esc(fmtDate(e.date))}</b>${e.time?' · '+esc(e.time):''}`,`Budget <b>฿${esc(Number(e.budget||0).toLocaleString())}</b>`,
     `📍 ${e.venue?esc(e.venue):'Venue TBC'}`,`Theme: ${e.theme?'<b>'+esc(e.theme)+'</b>':'pending'}`].map(c=>`<span class="chip">${c}</span>`).join('');
   if(!S.loaded)return;
-  const drawn=!!S.draw?.cipher;
+  const drawn=!!S.draw?.cipher?.[me],nDrawn=(S.draw?.givers||[]).length;
   if(me&&!S.people[me]){logout(true);return}
   $('s-status').hidden=!!me;
   if(!me)$('s-status').textContent="Tap your name. First time: set a 6-digit PIN. Next time: use the same PIN to get back in, on any phone.";
@@ -197,9 +197,9 @@ function render(){
 
   if(me){
     let h=`<h2>Hi ${esc(me)}! Your Secret Santa</h2>`;
-    if(!drawn)h+=`<p class="sub">The draw hasn't happened yet. ${Object.keys(S.people).length}/10 have joined. Write your wish list below while you wait.</p>`;
+    if(!drawn)h+=`<p class="sub">Ready when you are. Draw your name now, no need to wait for the others. ${nDrawn}/10 have drawn so far.</p><button class="boxbtn" data-act="mydraw" aria-label="Draw my name">${boxSvg()}</button><p><b>Tap to draw your name</b></p>`;
     else if(!S.giftee)h+=`<p class="sub">Unsealing your name…</p>`;
-    else if(store.get('ors-open-'+me+'-'+S.draw.at)!=='1')h+=`<p class="sub">The names are drawn. Only your PIN opens this one.</p><button class="boxbtn" data-act="open" aria-label="Open your gift">${boxSvg()}</button><p><b>Tap the box</b></p>`;
+    else if(store.get('ors-open-'+me+'-'+S.draw.at)!=='1')h+=`<p class="sub">Your name is drawn. Only your PIN opens this one.</p><button class="boxbtn" data-act="open" aria-label="Open your gift">${boxSvg()}</button><p><b>Tap the box</b></p>`;
     else{const w=S.wishes[S.giftee],st=S.status[me]||{};
       h+=`<p class="sub">You're buying for…</p><div class="who pop">${esc(S.giftee)}</div><p class="sub">Keep it secret. Spend up to ฿${esc(Number(e.budget).toLocaleString())}.</p>`;
       h+=w&&w.items?.length?`<h3>${esc(S.giftee)}'s wish list</h3><ul class="wl">${w.items.map(i=>`<li>${esc(i.t)}${safeUrl(i.l)?`<br><a href="${esc(safeUrl(i.l))}" target="_blank" rel="noopener">Open link ↗</a>`:''}</li>`).join('')}</ul>`
@@ -231,14 +231,13 @@ function render(){
   const wl=NAMES.filter(n=>S.wishes[n]?.items?.length).length,bought=NAMES.filter(n=>S.status[n]?.bought).length;
   put('s-crew',`<h2>The crew</h2><p class="sub">Progress only. Nobody can see who drew whom.</p>
     <div>Wish lists done: <b>${wl}/10</b></div><div class="meter"><i style="width:${wl*10}%"></i></div>
+    <div>Names drawn: <b>${(S.draw?.givers||[]).length}/10</b></div><div class="meter"><i style="width:${(S.draw?.givers||[]).length*10}%;background:var(--red)"></i></div>
     <div>Gifts bought: <b>${bought}/10</b></div><div class="meter"><i style="width:${bought*10}%;background:var(--pine)"></i></div>
     <div class="crew">${NAMES.map(n=>{const j=!!S.people[n],w=!!S.wishes[n]?.items?.length;return`<div class="mate ${j&&w?'done':''}">${esc(n)}<span>${!j?'not joined':w?'list ✓':'joined'}</span></div>`}).join('')}</div>`);
 
   if(me===ADMIN){if(!adminDrawn){adminDrawn=true;drawAdmin()}
     $('s-admin').hidden=false;const missing=NAMES.filter(n=>!S.people[n]);
-    $('adm-draw').innerHTML=drawn?`<p class="ok">Drawn ${esc(new Date(S.draw.at).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}))}. Each result is sealed to that person's PIN.</p><button class="ghost" data-act="draw">Redraw everyone</button>`
-      :missing.length?`<p class="sub">Waiting for ${missing.length} to join: ${esc(missing.join(', '))}</p><button disabled>Run the draw</button>`
-      :`<p class="ok">All 10 joined. Ready.</p><button data-act="draw">Run the draw</button>`;
+    $('adm-draw').innerHTML=`<p class="ok">${nDrawn}/10 have drawn their names. Everyone draws for themselves; last year's pairs are blocked.</p>${nDrawn?'<button class="ghost" data-act="reset">Reset all draws</button>':''}`;
     $('adm-claims').innerHTML=Object.keys(S.people).filter(n=>n!==ADMIN).map(n=>`<option>${esc(n)}</option>`).join('')}
   else $('s-admin').hidden=true;
 }
@@ -289,12 +288,35 @@ $('lForm').onsubmit=async e=>{e.preventDefault();const n=pickName,p1=$('pin1').v
 function logout(silent){me=null;priv=null;S.giftee=null;store.del('ors-session');wishDrawn=false;adminDrawn=false;if(!silent)render();else render()}
 
 /* ---------- actions ---------- */
-async function runDraw(){
-  const again=!!S.draw?.cipher;
-  if(!(await ask(again?'Redraw everyone?':'Run the draw?',again?'Everyone gets a new person and will need to open their box again.':'Each person gets one name. You will only see your own result, like everyone else.')))return;
-  const order=[...NAMES];for(let i=order.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[order[i],order[j]]=[order[j],order[i]]}
-  try{const cipher={};for(let i=0;i<order.length;i++)cipher[order[i]]=await seal(S.people[order[i]].pub,order[(i+1)%order.length]);
-    await F.setDoc(F.doc(fs,'draw','main'),{cipher,at:now()});flash('Done! Tell the group to open the page.')}catch(e){flash('The draw failed, please try again.')}}
+/* Last year's pairs can't repeat. Stored as hashes so the pairs aren't readable in the page. */
+const BLOCK=new Set(["33f1b52e4dbfebfc", "35944a59af195d92", "4738faf23be90905", "544eead58fc1f1aa", "5ffb9b33f8f963f0", "8143e1d3891d683e", "aebc01c6adc5c85f", "afe160e46fd467cc", "b3d6aab33625fba6", "ef8ae00812313e25"]);
+async function pairHash(g,r){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('offroute2026|'+g+'>'+r));return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function allowedMap(){const ok={};for(const g of NAMES){ok[g]=new Set();for(const r of NAMES)if(g!==r&&!BLOCK.has(await pairHash(g,r)))ok[g].add(r)}return ok}
+function rnd(n){return crypto.getRandomValues(new Uint32Array(1))[0]%n}
+/* Each person draws alone. Before handing out a name, check the people still to draw can all be matched,
+   so the last person never gets stuck. Only names and counts are shared; who-got-whom stays sealed. */
+function canFinish(givers,receivers,ok){const match={};
+  const tryG=(g,seen)=>{for(const r of receivers){if(!ok[g].has(r)||seen.has(r))continue;seen.add(r);if(!(r in match)||tryG(match[r],seen)){match[r]=g;return true}}return false};
+  return givers.every(g=>tryG(g,new Set()))}
+let drawing=false;
+async function drawMine(){
+  if(drawing||!me||!S.people[me])return;drawing=true;flash('Shaking the hat…');
+  try{const ok=await allowedMap();const ref=F.doc(fs,'draw','main');let got=null;
+    await F.runTransaction(fs,async tx=>{const snap=await tx.get(ref);const d=snap.exists()?snap.data():{};
+      const givers=d.givers||[],taken=d.taken||[],cipher={...(d.cipher||{})};
+      if(cipher[me])throw new Error('done');
+      const left=NAMES.filter(n=>!taken.includes(n)),todo=NAMES.filter(n=>n!==me&&!givers.includes(n));
+      const opts=[...ok[me]].filter(r=>left.includes(r));for(let i=opts.length-1;i>0;i--){const j=rnd(i+1);[opts[i],opts[j]]=[opts[j],opts[i]]}
+      const pick=opts.find(r=>canFinish(todo,left.filter(x=>x!==r),ok));
+      if(!pick)throw new Error('stuck');
+      cipher[me]=await seal(S.people[me].pub,pick);got=pick;
+      tx.set(ref,{givers:[...givers,me].sort(),taken:[...taken,pick].sort(),cipher,at:d.at||now()})});
+    flash('Done! Tap the box to see who you got.')
+  }catch(e){flash(e.message==='done'?'You already drew your name.':e.message==='stuck'?'No valid name left, ask Sunny to reset the draws.':'Could not draw, please try again.')}
+  drawing=false}
+async function resetDraws(){
+  if(!(await ask('Reset all draws?','Everyone who already drew will need to draw again. Use this only if something went wrong.')))return;
+  try{await F.setDoc(F.doc(fs,'draw','main'),{givers:[],taken:[],cipher:{},at:now()});flash('All draws reset.')}catch(e){flash('Could not reset.')}}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
   if(a==='pick')openLogin(b.dataset.n);
@@ -302,8 +324,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='open'){store.set('ors-open-'+me+'-'+S.draw.at,'1');render()}
   if(a==='bought'&&me){b.disabled=true;try{await F.setDoc(F.doc(fs,'status',me),{bought:!(S.status[me]?.bought)})}catch(x){flash('Could not save.')}b.disabled=false}
   if(a==='vote'&&me){try{await F.setDoc(F.doc(fs,'themeVotes',me),{idea:b.dataset.id})}catch(x){flash('Could not save your vote.')}}
-  if(a==='draw'&&me===ADMIN)runDraw();
-  if(a==='unclaim'&&me===ADMIN){const n=$('adm-claims').value;if(n&&await ask('Reset '+n+'?','They set a new PIN next time. If the draw already ran, redraw afterwards so their result is sealed to the new PIN.'))F.deleteDoc(F.doc(fs,'people',n))}
+  if(a==='mydraw')drawMine();
+  if(a==='reset'&&me===ADMIN)resetDraws();
+  if(a==='unclaim'&&me===ADMIN){const n=$('adm-claims').value;if(n&&await ask('Reset '+n+'?','They set a new PIN next time. If they already drew a name, it was sealed to the old PIN, so use Reset all draws afterwards.'))F.deleteDoc(F.doc(fs,'people',n))}
 });
 
 document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form,fd=new FormData(f),btn=f.querySelector('button');btn&&(btn.disabled=true);
